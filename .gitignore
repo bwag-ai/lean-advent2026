@@ -1,0 +1,8 @@
+.lake/
+build/
+*.olean
+.DS_Store
+
+# Puzzle inputs are personal; do not commit them
+input*.txt
+!input_test*.txt
