@@ -5,27 +5,45 @@ open Std
 
 namespace Day2
 
-def template : List Char := "roygbvroygbv".toList
+inductive Color where
+  | R | O | Y | G | B | V
+  deriving DecidableEq, Repr, Inhabited
 
-def dist_to_next (a b : Char) : Nat :=
+def Color.from? : Char -> Option Color
+  | 'r' => some R
+  | 'o' => some O
+  | 'y' => some Y
+  | 'g' => some G
+  | 'b' => some B
+  | 'v' => some V
+  | _ => none
+
+def template : List Color := "roygbvroygbv".toList.filterMap Color.from?
+
+def dist_to_next (a b : Color) : Nat :=
   (template.drop ((template.idxOf a) + 1)).idxOf b + 1
 
-def total_dist (program : List Char) : Nat :=
-  let step (acc : Char × Nat) (c : Char) : Char × Nat :=
+def total_dist (program : List Color) : Nat :=
+  let step (acc : Color × Nat) (c : Color) : Color × Nat :=
     (c, acc.2 + (dist_to_next acc.1 c))
-  program.foldl step ('r', 0) |>.2
+  program.foldl step (Color.R, 0) |>.2
 
 def part1 := total_dist
 
 
 
-def part2 (program : List Char) : Nat :=
-  let offsets : List Nat := (program.eraseDups.erase 'r').map (template.idxOf ·)
-  6 * (program.length - 1) + (offsets.foldl min 6)
+-- note the if/else is necessary because for an empty program,
+-- program.length - 1 == 0 - 1 == 0 in Lean's Nat type
+def part2 (program : List Color) : Nat :=
+  if program.length = 0 then
+    0
+  else
+    let offsets : List Nat := (program.eraseDups.erase Color.R).map (template.idxOf ·)
+    6 * (program.length - 1) + (offsets.foldl min 6)
 
 
-def parse (input : String) : List Char :=
-  input.trimAscii.toString.toList
+def parse (input : String) : List Color :=
+  input.trimAscii.toString.toList.filterMap Color.from?
 
 end Day2
 
