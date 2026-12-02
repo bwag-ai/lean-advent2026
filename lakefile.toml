@@ -1,0 +1,24 @@
+name = "advent"
+version = "0.1.0"
+keywords = ["math"]
+defaultTargets = ["Day1", "day1"]
+
+[leanOptions]
+pp.unicode.fun = true # pretty-prints `fun a ↦ b`
+relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = false
+linter.unusedVariables = false
+maxSynthPendingDepth = 3
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "Day1"
+globs = ["Day1.+"]       # every module under Day1/ (no top-level Day1.lean needed)
+
+[[lean_exe]]
+name = "day1"
+root = "Day1.Solution"   # the module that defines `main`
