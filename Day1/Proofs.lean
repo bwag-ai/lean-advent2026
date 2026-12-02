@@ -7,7 +7,7 @@ open Std
 
 namespace Day1
 
--------- a version of part1Spec that is easier to reason about
+-------- a version of the specs that is broken down and hopefully easier to reason about
 def unique (a b c : Nat) : Prop :=
   a ≠ b
   ∧ a ≠ c
@@ -25,13 +25,20 @@ def forall_count_compares (nums : List Nat) (a b c : Nat) (cmp : Nat -> Nat -> B
     ∧ count_compares nums b x cmp
     ∧ count_compares nums c x cmp
 
-def part1Spec_again (nums : List Nat) (n : Nat) : Prop :=
+def eitherPartSpec_again (nums : List Nat) (n : Nat) (cmp : Nat -> Nat -> Bool) : Prop :=
   ∃ a b c : ℕ,
     unique a b c
     ∧ is_product a b c n
-    ∧ forall_count_compares nums a b c (· ≥ ·)
+    ∧ forall_count_compares nums a b c cmp
 
--------- a version of part1 that is easier to reason about
+def part1Spec_again (nums : List Nat) (n : Nat) : Prop :=
+  eitherPartSpec_again nums n (· ≥ ·)
+
+def part2Spec_again (nums : List Nat) (n : Nat) : Prop :=
+  eitherPartSpec_again nums n (· ≤ ·)
+
+
+-------- a version of the implementation that is easier to reason about
 def step (acc : HashMap Nat Nat) (n : Nat) : HashMap Nat Nat :=
   acc.insert n ((acc.getD n 0) + 1)
 
@@ -70,9 +77,11 @@ values, no answer meets the spec.) Parts 1 and 2 are corollaries with `≥` and 
 Structure:
 * Implementation: `either_part = do_part_again` by `rfl`, then facts about
   `build_counts` (it counts) and `sort_pairs` (it sorts).
-* Spec: `eitherPartSpec_intro` builds the spec from `unique`, `is_product` and
+* Spec: `eitherPartSpec ↔ eitherPartSpec_again` (regrouping `∧`s), then
+  `eitherPartSpec_again_intro` builds it from `unique`, `is_product` and
   `forall_count_compares`.
-* One case per branch of the `if` in `do_part_again`.
+* `either_part_correct_again` handles one case per branch of the `if` in
+  `do_part_again`; `either_part_correct` translates back to the original spec.
 
 It relies on the definitions at the top of this file and on `either_part`, `part1`,
 `part2` in Solution.lean (`either_part = do_part_again` is proved by `rfl`);
@@ -81,7 +90,15 @@ changing those may break it. Helpers live in `Day1.Claude`.
 
 namespace Claude
 
-/-! ### Switching to `do_part_again` -/
+/-! ### Switching to the `_again` versions -/
+
+/-- Not `Iff.rfl`: `unique` groups the three `≠`s together, while `eitherPartSpec`
+chains everything to the right, so the `∧`s have to be regrouped. -/
+theorem eitherPartSpec_iff_again (nums : List Nat) (n : Nat) (cmp : Nat → Nat → Bool) :
+    eitherPartSpec nums n cmp ↔ eitherPartSpec_again nums n cmp := by
+  unfold eitherPartSpec eitherPartSpec_again unique is_product
+    forall_count_compares count_compares
+  simp only [and_assoc]
 
 theorem either_part_eq_again (nums : List Nat) (cmp : Nat → Nat → Bool) :
     either_part nums cmp = do_part_again nums cmp := rfl
@@ -168,12 +185,12 @@ theorem ranked_keys_distinct (nums : List Nat) (cmp : Nat → Nat → Bool) :
 
 /-! ### Spec pieces -/
 
-/-- Assemble `eitherPartSpec` from the three pieces defined at the top of the file. -/
-theorem eitherPartSpec_intro {nums : List Nat} {n a b c : Nat} {cmp : Nat → Nat → Bool}
+/-- Assemble `eitherPartSpec_again` from its three pieces. -/
+theorem eitherPartSpec_again_intro {nums : List Nat} {n a b c : Nat} {cmp : Nat → Nat → Bool}
     (hu : unique a b c) (hp : is_product a b c n)
     (hf : forall_count_compares nums a b c cmp) :
-    eitherPartSpec nums n cmp :=
-  ⟨a, b, c, hu.1, hu.2.1, hu.2.2, hp, hf⟩
+    eitherPartSpec_again nums n cmp :=
+  ⟨a, b, c, hu, hp, hf⟩
 
 /-- If every value that occurs is among `a, b, c`, `forall_count_compares` holds vacuously. -/
 theorem forall_count_compares_of_cover {nums : List Nat} {a b c : Nat}
@@ -199,7 +216,7 @@ theorem count_compares_of_later {nums : List Nat} {cmp : Nat → Nat → Bool}
 
 theorem spec_zero_of_short (nums : List Nat) (cmp : Nat → Nat → Bool)
     (hlt : (ranked nums cmp).length < 3) :
-    eitherPartSpec nums 0 cmp := by
+    eitherPartSpec_again nums 0 cmp := by
   have hkeys := ranked_keys_distinct nums cmp
   have hcover : ∀ x ∈ nums, ∃ p ∈ ranked nums cmp, p.1 = x :=
     fun x hx => ⟨_, mem_ranked_of_mem hx, rfl⟩
@@ -207,7 +224,7 @@ theorem spec_zero_of_short (nums : List Nat) (cmp : Nat → Nat → Bool)
   match ps, hlt, hkeys, hcover with
   | [], _, _, hcover =>
     -- nothing occurs: pick 0, 1, 2
-    refine eitherPartSpec_intro (a := 0) (b := 1) (c := 2)
+    refine eitherPartSpec_again_intro (a := 0) (b := 1) (c := 2)
       (by unfold unique; decide) (by unfold is_product; rfl)
       (forall_count_compares_of_cover fun x hx => ?_)
     obtain ⟨p, hp, _⟩ := hcover x hx; simp at hp
@@ -216,11 +233,11 @@ theorem spec_zero_of_short (nums : List Nat) (cmp : Nat → Nat → Bool)
     have cov : ∀ x ∈ nums, x = p.1 := by
       intro x hx; obtain ⟨q, hq, rfl⟩ := hcover x hx; simp at hq; rw [hq]
     by_cases h0 : p.1 = 0
-    · refine eitherPartSpec_intro (a := 0) (b := 1) (c := 2)
+    · refine eitherPartSpec_again_intro (a := 0) (b := 1) (c := 2)
         (by unfold unique; decide) (by unfold is_product; rfl)
         (forall_count_compares_of_cover fun x hx => ?_)
       simp [cov x hx, h0]
-    · refine eitherPartSpec_intro (a := p.1) (b := 0) (c := p.1 + 1)
+    · refine eitherPartSpec_again_intro (a := p.1) (b := 0) (c := p.1 + 1)
         (by unfold unique; omega) (by unfold is_product; simp)
         (forall_count_compares_of_cover fun x hx => ?_)
       simp [cov x hx]
@@ -231,11 +248,11 @@ theorem spec_zero_of_short (nums : List Nat) (cmp : Nat → Nat → Bool)
       intro x hx; obtain ⟨r, hr, rfl⟩ := hcover x hx
       simp at hr; rcases hr with rfl | rfl <;> simp
     by_cases h0 : p.1 = 0 ∨ q.1 = 0
-    · refine eitherPartSpec_intro (a := p.1) (b := q.1) (c := p.1 + q.1 + 1)
+    · refine eitherPartSpec_again_intro (a := p.1) (b := q.1) (c := p.1 + q.1 + 1)
         (by unfold unique; omega) (by unfold is_product; rcases h0 with h | h <;> simp [h])
         (forall_count_compares_of_cover fun x hx => ?_)
       rcases cov x hx with h | h <;> simp [h]
-    · refine eitherPartSpec_intro (a := p.1) (b := q.1) (c := 0)
+    · refine eitherPartSpec_again_intro (a := p.1) (b := q.1) (c := 0)
         (by unfold unique; omega) (by unfold is_product; simp)
         (forall_count_compares_of_cover fun x hx => ?_)
       rcases cov x hx with h | h <;> simp [h]
@@ -278,17 +295,25 @@ end Claude
 /-! ### Main theorems -/
 
 open Claude in
-/-- `either_part` meets `eitherPartSpec` for any transitive, total comparison. -/
-theorem either_part_correct (nums : List Nat) (cmp : Nat → Nat → Bool)
+/-- The `_again` implementation meets the `_again` spec for any transitive, total comparison. -/
+theorem either_part_correct_again (nums : List Nat) (cmp : Nat → Nat → Bool)
     (trans : ∀ a b c, cmp a b → cmp b c → cmp a c) (total : ∀ a b, cmp a b ∨ cmp b a) :
-    eitherPartSpec nums (either_part nums cmp) cmp := by
-  rw [either_part_eq_again, do_part_again_eq]
+    eitherPartSpec_again nums (do_part_again nums cmp) cmp := by
+  rw [do_part_again_eq]
   split
   · next hlt => exact spec_zero_of_short nums cmp hlt
   · next hge =>
     have h3 : 3 ≤ (ranked nums cmp).length := by omega
-    exact eitherPartSpec_intro (unique_top3 nums cmp h3) rfl
+    exact eitherPartSpec_again_intro (unique_top3 nums cmp h3) rfl
       (forall_count_compares_top3 nums cmp (sort_pairs_sorted _ cmp trans total) h3)
+
+open Claude in
+/-- `either_part` meets `eitherPartSpec` for any transitive, total comparison. -/
+theorem either_part_correct (nums : List Nat) (cmp : Nat → Nat → Bool)
+    (trans : ∀ a b c, cmp a b → cmp b c → cmp a c) (total : ∀ a b, cmp a b ∨ cmp b a) :
+    eitherPartSpec nums (either_part nums cmp) cmp := by
+  rw [eitherPartSpec_iff_again, either_part_eq_again]
+  exact either_part_correct_again nums cmp trans total
 
 theorem part1_correct_claude (nums : List Nat) : part1Spec nums (part1 nums) :=
   either_part_correct nums (· ≥ ·)
