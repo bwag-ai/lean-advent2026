@@ -26,6 +26,10 @@ globs = ["Day1.+"]
 name = "Day2"
 globs = ["Day2.+"]
 
+[[lean_lib]]
+name = "Day3"
+globs = ["Day3.+"]
+
 [[lean_exe]]
 name = "day1"
 root = "Day1.Solution"
@@ -33,3 +37,7 @@ root = "Day1.Solution"
 [[lean_exe]]
 name = "day2"
 root = "Day2.Solution"
+
+[[lean_exe]]
+name = "day3"
+root = "Day3.Solution"
