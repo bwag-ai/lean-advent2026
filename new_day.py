@@ -24,26 +24,23 @@ open Std
 
 namespace Day{n}
 
-abbrev Input := List String
 
-def parse (input : String) : Input :=
-  input.trimAscii.toString.splitOn "\\n"
-
-def part1 (input : Input) : Nat :=
+def part1 (input : List String) : Nat :=
   0
 
-def part2 (input : Input) : Nat :=
+def part2 (input : List String) : Nat :=
   0
+
 
 end Day{n}
 
-
-open Day{n}
+def parse (input : String) : List String :=
+  input.trimAscii.toString.splitOn "\\n"
 
 def main (args : List String) : IO Unit := do
   let input := parse (← IO.FS.readFile args[0]!)
-  IO.println s!"Part 1: {{part1 input}}"
-  IO.println s!"Part 2: {{part2 input}}"
+  IO.println s!"Part 1: {{Day{n}.part1 input}}"
+  IO.println s!"Part 2: {{Day{n}.part2 input}}"
 """
 
 SPEC = """\
