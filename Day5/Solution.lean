@@ -118,6 +118,7 @@ def LimitPress (s : State) (b : Button) : State :=
 def setDifferenceFromList [BEq α] [Hashable α] (hs : HashSet α) (xs : List α) : HashSet α :=
   xs.foldl (fun acc x => acc.erase x) hs
 
+-- keep everything in the list if also in the hashset
 def setIntersectToList [BEq α] [Hashable α] (hs : HashSet α) (xs : List α) : List α :=
   let step (acc : List α) (x : α) : List α :=
     if x ∈ hs then
@@ -126,11 +127,15 @@ def setIntersectToList [BEq α] [Hashable α] (hs : HashSet α) (xs : List α) :
       acc
   xs.foldl step []
 
+-- given a hashset of unseen states, and a frontier of states we now visit,
+-- mark the frontier as visited by removing them from unseen
+-- and recurse on the frontier states we're seeing for the first time
 def eliminateUnseen (bs : List Button) (unseen : HashSet State) (frontier : List State) : HashSet State :=
-  let new_unseen := setDifferenceFromList unseen frontier
-  let new_frontier := setIntersectToList unseen frontier
-  if h: new_unseen.size < unseen.size then
-    eliminateUnseen bs new_unseen (nextStates bs new_frontier)
+  let next_unseen := setDifferenceFromList unseen frontier
+  if h: next_unseen.size < unseen.size then
+    let new_frontier := setIntersectToList unseen frontier
+    let next_frontier := nextStates bs new_frontier
+    eliminateUnseen bs next_unseen next_frontier
   else
     unseen
   termination_by unseen.size
