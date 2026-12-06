@@ -1,6 +1,6 @@
 name = "advent"
 allowNonModules = true
-defaultTargets = ["Day1", "day1", "Day2", "day2", "Day3", "day3", "Day4", "day4", "Day5", "day5"]
+defaultTargets = ["Day1", "day1", "Day2", "day2", "Day3", "day3", "Day4", "day4", "Day5", "day5", "Day6", "day6"]
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
@@ -38,6 +38,10 @@ globs = ["Day4.+"]
 name = "Day5"
 globs = ["Day5.+"]
 
+[[lean_lib]]
+name = "Day6"
+globs = ["Day6.+"]
+
 [[lean_exe]]
 name = "day1"
 root = "Day1.Solution"
@@ -57,3 +61,7 @@ root = "Day4.Solution"
 [[lean_exe]]
 name = "day5"
 root = "Day5.Solution"
+
+[[lean_exe]]
+name = "day6"
+root = "Day6.Solution"
