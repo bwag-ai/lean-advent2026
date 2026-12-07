@@ -69,7 +69,7 @@ def fillEdge (adj : AdjMap) (pos : PosMap) (unseen : HashSet String) (start : St
 
 def updateIfUpLeft (adj : AdjMap) (pos : PosMap) (v : String) : PosMap :=
   let nbrs := adj[v]! |>.filter (fun v => v ∈ pos)
-  if h: nbrs.size ≥ 2 then
+  if h: v ∉ pos ∧ nbrs.size ≥ 2 then
     -- check if there is one that is left of all others and one that is above all others
     let lefttoright := nbrs.toList.mergeSort (fun u v => pos[u]!.1 ≤ pos[v]!.1) |>.toArray
     let uptodown := nbrs.toList.mergeSort (fun u v => pos[u]!.2 ≤ pos[v]!.2) |>.toArray
