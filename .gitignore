@@ -5,5 +5,5 @@ build/
 
 # Puzzle inputs are personal; do not commit them
 input*.txt
-input
+input*
 test_input*
